@@ -5,7 +5,7 @@ import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import houses from './houses.json';
 
 const ASSET='https://raw.githubusercontent.com/elenski0444/dachadream-3d/main/';
-const CATALOG='https://dachadream.by/sadoviydom';
+const CATALOG='https://dachadream.by/sadoviydom';\nconst visibleHouses=houses.filter(h=>!h.hidden);
 
 function Village({onPick,onHover,focus,season,light}){
  const mount=useRef(null),api=useRef({});
@@ -35,7 +35,7 @@ function Village({onPick,onHover,focus,season,light}){
   slab(92,3.5,0,0,.12,asphalt);
   const loader=new GLTFLoader(),pickables=[],ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
   const green=season==='winter'?'#9aa69b':season==='autumn'?'#b5a078':'#7fa66f';
-  houses.forEach(h=>{
+  visibleHouses.forEach(h=>{
    const [x,z]=h.plot;
    slab(13,15,x,z,.12,mat(green));
    const fence=mat('#eee7d8');
@@ -103,12 +103,12 @@ export default function App(){
  const [query,setQuery]=useState(''),[showList,setShowList]=useState(false);
  const [category,setCategory]=useState('Все'),[season,setSeason]=useState('summer'),[light,setLight]=useState('day');
  const categories=['Все','Дома','Беседки','Бани-бочки'];
- const filtered=useMemo(()=>houses.filter(h=>(category==='Все'||h.category===category)&&(h.name+' '+(h.size||'')+' '+(h.thickness||'')).toLowerCase().includes(query.toLowerCase())),[query,category]);
+ const filtered=useMemo(()=>visibleHouses.filter(h=>(category==='Все'||h.category===category)&&(h.name+' '+(h.size||'')+' '+(h.thickness||'')).toLowerCase().includes(query.toLowerCase())),[query,category]);
  const active=hovered||selected;
  const choose=h=>{setSelected(h);setHovered(null)};
  return <main>
   <header><a className="brand" href="https://dachadream.by/"><b>D</b><span>DACHA<span>DREAM</span><small>ВИРТУАЛЬНАЯ ВЫСТАВКА</small></span></a><nav><a href={CATALOG}>Каталог домов ↗</a><a href="https://dachadream.by/">DachaDream.by</a></nav></header>
-  <section className="intro"><div><label>ВЫБЕРИ СВОЙ ДОМ</label><h1>Посёлок <i>DachaDream</i></h1><p>Прогуляйтесь по виртуальной выставке и рассмотрите реальные проекты из каталога DachaDream.</p></div><strong><b>{houses.length}</b> моделей на выставке</strong></section>
+  <section className="intro"><div><label>ВЫБЕРИ СВОЙ ДОМ</label><h1>Посёлок <i>DachaDream</i></h1><p>Прогуляйтесь по виртуальной выставке и рассмотрите реальные проекты из каталога DachaDream.</p></div><strong><b>{visibleHouses.length}</b> моделей на выставке</strong></section>
   <section className="tools">
    <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Найти модель или размер"/>
    <button onClick={()=>setShowList(!showList)}>{showList?'Скрыть список':'Каталог моделей'}</button>
