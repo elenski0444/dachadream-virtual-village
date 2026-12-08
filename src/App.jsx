@@ -1,4 +1,4 @@
-import React,{useEffect,useMemo,useRef,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState,useCallback} from 'react';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -50,7 +50,7 @@ function Village({onPick,onHover,focus,season,light}){
 export default function App(){
  const [selected,setSelected]=useState(null),[hovered,setHovered]=useState(null),[query,setQuery]=useState(''),[showList,setShowList]=useState(false),[season,setSeason]=useState('summer'),[light,setLight]=useState('day');
  const filtered=useMemo(()=>visibleHouses.filter(h=>(h.name+' '+(h.size||'')+' '+(h.thickness||'')).toLowerCase().includes(query.toLowerCase())),[query]);
- const active=hovered||selected,choose=h=>{setSelected(h);setHovered(null)};
+ const active=hovered||selected,choose=useCallback(h=>{setSelected(h);setHovered(null)},[]);
  return <main><header><a className="brand" href="https://dachadream.by/"><b>D</b><span>DACHA<span>DREAM</span><small>ВИРТУАЛЬНАЯ ВЫСТАВКА</small></span></a><nav><a href={CATALOG}>Каталог домов ↗</a><a href="https://dachadream.by/">DachaDream.by</a></nav></header>
  <section className="intro"><div><label>ВЫБЕРИ СВОЙ ДОМ</label><h1>Посёлок <i>DachaDream</i></h1><p>Прогуляйтесь по виртуальной выставке и рассмотрите настоящие проекты домов из профилированного бруса.</p></div><strong><b>{visibleHouses.length}</b> домов на выставке</strong></section>
  <section className="tools"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Найти дом или размер"/><button onClick={()=>setShowList(!showList)}>{showList?'Скрыть список':'Все дома'}</button><select value={season} onChange={e=>setSeason(e.target.value)}><option value="summer">Лето</option><option value="autumn">Осень</option><option value="winter">Зима</option></select><select value={light} onChange={e=>setLight(e.target.value)}><option value="day">День</option><option value="evening">Вечер</option><option value="night">Ночь</option></select></section>
