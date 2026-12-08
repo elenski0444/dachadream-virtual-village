@@ -7,6 +7,7 @@
 <section class="intro"><div><label>ВЫБЕРИ СВОЙ ДОМ</label><h1>Посёлок <i>DachaDream</i></h1><p>Исследуйте выставку и рассматривайте настоящие проекты домов из профилированного бруса.</p></div><div class="counter"><b id="count">28</b> домов на выставке</div></section>
 <section class="toolbar"><input id="search" placeholder="Найти дом или размер"><button id="toggle">Все дома</button><select id="season"><option value="summer">Лето</option><option value="autumn">Осень</option><option value="winter">Зима</option></select><select id="light"><option value="day">День</option><option value="evening">Вечер</option><option value="night">Ночь</option></select></section>
 <section class="world" id="world"><div class="status" id="status">Загружаем 3D-выставку…</div><div class="hint">ВРАЩАЙТЕ · ПРИБЛИЖАЙТЕ · ВЫБИРАЙТЕ ДОМ</div><button class="reset" id="reset">⌖ Общий вид</button><article class="house" id="house" hidden></article><aside class="listing" id="listing" hidden><h3>Дома на выставке</h3><div id="list"></div></aside></section><footer>© DachaDream · Виртуальная выставка <span>Только дачные дома из бруса</span></footer>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
