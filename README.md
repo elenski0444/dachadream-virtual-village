@@ -19,3 +19,6 @@ npm run build
 
 ## Публикация
 В GitHub откройте Settings → Pages и выберите **GitHub Actions** как источник. Workflow `.github/workflows/deploy.yml` собирает проект и публикует `dist` при push в `main`.
+
+
+Pages source configured as GitHub Actions.
