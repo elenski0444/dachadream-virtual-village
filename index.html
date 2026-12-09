@@ -36,8 +36,7 @@ function road(w,d,x,z){addMesh(scene,new THREE.BoxGeometry(w,.08,d),asphalt,x,.0
 function strip(w,d,x,z,m,h=.12){addMesh(scene,new THREE.BoxGeometry(w,h,d),m,x,h/2,z)}
 // One calm central avenue with short access lanes; no giant cross-shaped road.
 road(5.4,155,0,0);strip(.22,155,-2.85,0,curb);strip(.22,155,2.85,0,curb);
-road(94,4.2,0,-38);road(94,4.2,0,0);road(94,4.2,0,38);
-for(const z of [-38,0,38]){strip(94,.12,0,z-2.2,curb);strip(94,.12,0,z+2.2,curb)}
+for(const z of [-47.5,-28.5,-9.5,9.5,28.5,47.5,66.5]){road(94,3.6,0,z);strip(94,.10,0,z-1.9,curb);strip(94,.10,0,z+1.9,curb)}
 for(let z=-70;z<=70;z+=10){strip(.12,1.2,0,z,lineMat,.015)}
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 const pickables=[],ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),plots=[];
@@ -122,14 +121,15 @@ try{
  const all=await response.json();houses=all.filter(h=>h.category==='Дома'&&!h.hidden);document.querySelector('#count').textContent=houses.length;
  houses.forEach(buildPlot);showList();
  let done=0;const total=houses.length;
- for(const h of houses){
-  const plot=plots.find(p=>p.house.id===h.id);
+ status.hidden=false;status.textContent='Подготавливаем настоящие 3D-модели домов…';
+ const loadNextPreview=()=>{
+  if(done>=total){status.hidden=true;return}
+  const h=houses[done],plot=plots.find(p=>p.house.id===h.id);
   loader.load('models-preview/'+h.id+'.glb',g=>{
    const root=g.scene;normalizeModel(root,h);addPickables(root,h);scene.add(root);plot.preview=root;done++;
-   status.textContent='Подготавливаем выставку '+done+' / '+total;
-   if(done===total)status.hidden=true;
-  },undefined,err=>{console.warn('Preview LOD failed for '+h.name,err);done++;status.textContent='Подготавливаем выставку '+done+' / '+total;if(done===total)status.hidden=true});
- }
- status.hidden=false;status.textContent='Подготавливаем настоящие 3D-модели домов…';
+   status.textContent='Подготавливаем выставку '+done+' / '+total;loadNextPreview();
+  },undefined,err=>{console.warn('Preview LOD failed for '+h.name,err);done++;status.textContent='Подготавливаем выставку '+done+' / '+total;loadNextPreview()});
+ };
+ loadNextPreview();
 }catch(e){status.textContent='Ошибка загрузки каталога: '+e.message;console.error(e)}
 </body></html>
