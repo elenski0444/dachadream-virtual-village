@@ -70,18 +70,23 @@ function buildPlot(h,index){
   addMesh(group,new THREE.BoxGeometry(14.2,.09,.12),fenceMat,0,.38,side*8.0);
   addMesh(group,new THREE.BoxGeometry(14.2,.09,.12),fenceMat,0,.78,side*8.0);
  }
- // Stone path, small terrace and planted borders.
- for(let i=0;i<4;i++)addMesh(group,new THREE.BoxGeometry(1.25,.08,.72),paver,0,.12,5.6-i*1.0);
- const bed=mat('#526d45');addMesh(group,new THREE.BoxGeometry(1.1,.2,5.8),bed,-5.9,.13,-4.8);addMesh(group,new THREE.BoxGeometry(1.1,.2,5.8),bed,5.9,.13,-4.8);
- for(let j=0;j<5;j++){const fl=addMesh(group,new THREE.SphereGeometry(.22,7,6),mat(['#d9b4a2','#e6d9b2','#c9b4cf'][j%3]),-5.9,.42,-7+j*.95);fl.scale.y=1.4;const fr=fl.clone();fr.position.x=5.9;group.add(fr)}
- makeTree(group,-5.6,5.7,index);makeTree(group,5.6,-5.8,index+1);
- // Small entrance gate.
+ // Individual garden layouts: vary paths, flower beds, trees and small outdoor features.
+ const bed=mat(index%3===0?'#526d45':index%3===1?'#63794a':'#6f7650');
+ const flowers=['#d9b4a2','#e6d9b2','#c9b4cf','#d18b72'],side=index%2?1:-1;
+ for(let i=0;i<4+(index%3);i++)addMesh(group,new THREE.BoxGeometry(1.15,.08,.72),paver,side*.8,.12,5.7-i*.95);
+ addMesh(group,new THREE.BoxGeometry(1,.2,4.2+(index%3)),bed,-5.9,.13,-4.8);
+ addMesh(group,new THREE.BoxGeometry(1,.2,4.2+((index+1)%3)),bed,5.9,.13,-4.8);
+ for(let j=0;j<4+(index%3);j++){const fl=addMesh(group,new THREE.SphereGeometry(.2+(index%2)*.04,7,6),mat(flowers[(j+index)%flowers.length]),-5.9,.42,-6.8+j*.9);fl.scale.y=1.5;const fr=fl.clone();fr.position.x=5.9;group.add(fr)}
+ makeTree(group,-5.6,5.7,index);if(index%3!==1)makeTree(group,5.6,-5.8,index+1);
+ if(index%4===0){const perg=mat('#8c7659');for(const px of [-2.2,2.2])for(const pz of [-2.2,2.2])addMesh(group,new THREE.BoxGeometry(.13,2.3,.13),perg,px,1.15,pz);for(let k=0;k<5;k++)addMesh(group,new THREE.BoxGeometry(.12,.12,4.6),perg,-2.2+k*1.1,2.25,0,0,0,Math.PI/2)}
+ else if(index%4===1){addMesh(group,new THREE.BoxGeometry(2.8,.22,1.3),mat('#a9a18b'),-4.4,.22,3.2);addMesh(group,new THREE.BoxGeometry(1.5,.65,.12),mat('#e8e0ce'),-4.4,.65,2.55)}
+ else if(index%4===2){for(let k=0;k<3;k++)addMesh(group,new THREE.CylinderGeometry(.28,.28,.42,10),mat('#b8a58b'),4.9,.24,2.8+k*.8)}
  addMesh(group,new THREE.BoxGeometry(2.2,.12,.13),postMat,0,.9,8.0);
  const placeholder=new THREE.Group();placeholder.position.set(x,0,z); // only visible while real LOD is fetched
  const plot={house:h,group,preview:null,placeholder,full:null,loading:false};plots.push(plot);
 }
 function disposeObject(root){root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m){for(const v of Object.values(m)){if(v?.isTexture)v.dispose()}m.dispose()}})}})}
-function removeFull(){loadToken++;if(activeModel){removePickables(activeModel);scene.remove(activeModel);disposeObject(activeModel);activeModel=null}plots.forEach(p=>{if(p.full){p.full=null;if(p.preview)p.preview.visible=true}})}
+function removeFull(){if(insideMode)leaveInterior();layoutMode=false;document.querySelector('#layoutBtn').classList.remove('active');document.querySelector('#layoutBtn').textContent='Смотреть планировку';roofMeshes=[];loadToken++;if(activeModel){removePickables(activeModel);scene.remove(activeModel);disposeObject(activeModel);activeModel=null}plots.forEach(p=>{if(p.full){p.full=null;if(p.preview)p.preview.visible=true}})}
 function renderCard(h){
  if(!h){card.hidden=true;return}
  card.hidden=false;card.innerHTML='<button class="close" aria-label="Закрыть">×</button><label>ДОМ ИЗ БРУСА · DACHA DREAM</label><h2></h2><div class="spec"></div><a class="cta" target="_blank" rel="noreferrer">Подробнее о доме ↗</a>';
@@ -97,12 +102,12 @@ function loadFullModel(h){
  const sourceUrl='https://raw.githubusercontent.com/elenski0444/dachadream-3d/main/'+h.file.split('/').map(encodeURIComponent).join('/');
  loader.load(sourceUrl,g=>{
   if(token!==loadToken){disposeObject(g.scene);return}
-  const model=g.scene;normalizeModel(model,h);addPickables(model,h);scene.add(model);if(plot.preview)plot.preview.visible=false;plot.full=model;activeModel=model;status.hidden=true;
+  const model=g.scene;normalizeModel(model,h);addWoodGrain(model);roofMeshes=[];model.traverse(o=>{if(!o.isMesh)return;for(let p=o.parent;p;p=p.parent){if(String(p.name||'').toLowerCase()==='roof'){roofMeshes.push(o);break}}});addPickables(model,h);scene.add(model);if(plot.preview)plot.preview.visible=false;plot.full=model;activeModel=model;status.hidden=true;
  },undefined,err=>{if(token===loadToken){status.textContent='Не удалось загрузить детальную модель';console.error(h.name,err)}});
 }
 function choose(h){
- selected=h;hovered=null;renderCard(h);const [x,z]=h.plot;
- controls.target.set(x,2.2,z);camera.position.set(x+8,7.5,z+11);
+ if(insideMode)leaveInterior();selected=h;hovered=null;renderCard(h);document.querySelector('#viewControls').hidden=false;const [x,z]=h.plot;
+ controls.target.set(x,2.2,z);camera.position.set(x+10,9,z+13);
  const plot=plots.find(p=>p.house.id===h.id);if(plot?.full===activeModel)return;loadFullModel(h);
 }
 function hit(e){const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(mouse,camera);return ray.intersectObjects(pickables,true)[0]}
