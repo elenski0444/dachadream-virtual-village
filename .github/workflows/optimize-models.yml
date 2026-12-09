@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/dachadream-originals public/models-optimized
+          mkdir -p /tmp/dachadream-originals /tmp/dachadream-lod public/models-optimized public/models-preview
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const all = JSON.parse(fs.readFileSync('src/houses.json', 'utf8'));
@@ -58,9 +58,20 @@ jobs:
               '--texture-size', '1024',
               '--simplify', 'false'
             ], { stdio: 'inherit' });
+            const lodInput = '/tmp/dachadream-lod/' + h.id + '.glb';
+            const lodOutput = 'public/models-preview/' + h.id + '.glb';
+            execFileSync('gltf-transform', ['simplify', input, lodInput, '--ratio', '0.25', '--error', '0.0005'], { stdio: 'inherit' });
+            execFileSync('gltf-transform', [
+              'optimize', lodInput, lodOutput,
+              '--compress', 'meshopt',
+              '--texture-compress', 'webp',
+              '--texture-size', '512',
+              '--simplify', 'false'
+            ], { stdio: 'inherit' });
             const before = fs.statSync(input).size;
             const after = fs.statSync(output).size;
-            console.log(`  ${(before / 1048576).toFixed(2)} MB -> ${(after / 1048576).toFixed(2)} MB (${(100 * (1 - after / before)).toFixed(1)}% smaller)`);
+            const preview = fs.statSync(lodOutput).size;
+            console.log(`  full: ${(before / 1048576).toFixed(2)} MB -> ${(after / 1048576).toFixed(2)} MB; preview LOD: ${(preview / 1048576).toFixed(2)} MB`);
           }
           NODE
 
@@ -68,10 +79,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/models-optimized
+          git add public/models-optimized public/models-preview
           if git diff --cached --quiet; then
             echo "No optimized model changes."
           else
-            git commit -m "Add optimized GLB house models"
+            git commit -m "Add optimized GLB and low-detail preview house models"
             git push
           fi
