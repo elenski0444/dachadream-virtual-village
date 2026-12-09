@@ -118,7 +118,7 @@ function buildPlot(h,index){
 function disposeObject(root){root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m){for(const v of Object.values(m)){if(v?.isTexture&&v!==woodTexture)v.dispose()}m.dispose()}})}})}
 function removeFull(){if(insideMode)leaveInterior();layoutMode=false;document.querySelector('#layoutBtn').classList.remove('active');document.querySelector('#layoutBtn').textContent='Смотреть планировку';roofMeshes=[];loadToken++;if(activeModel){removePickables(activeModel);scene.remove(activeModel);disposeObject(activeModel);activeModel=null}plots.forEach(p=>{if(p.full){p.full=null;if(p.preview)p.preview.visible=true}})}
 function openModelViewer(h,mode){
- const slug=h.file.split('/').pop().replace(/\\.glb$/i,'');
+ const slug=h.file.split('/').pop().replace(/\.glb$/i,'');
  const params=new URLSearchParams({house:slug,q:'0'});
  if(mode==='layout')params.set('noroof','1');
  if(mode==='inside')params.set('inside','1');
