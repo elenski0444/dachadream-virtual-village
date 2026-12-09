@@ -17,7 +17,7 @@ const world=document.querySelector('#world'),status=document.querySelector('#sta
 const mobile=matchMedia('(max-width: 760px)').matches||('deviceMemory'in navigator&&navigator.deviceMemory<=4);
 let houses=[],selected=null,hovered=null,season='summer',light='day',activeModel=null,loadToken=0,loadedPreviews=0;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#cbd9d0');scene.fog=new THREE.Fog('#cbd9d0',115,260);
-const camera=new THREE.PerspectiveCamera(42,1,.1,500);camera.position.set(95,77,115);
+const camera=new THREE.PerspectiveCamera(42,1,.1,500);camera.position.set(0,24,58);
 const renderer=new THREE.WebGLRenderer({antialias:!mobile,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.1:1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;world.prepend(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.07;controls.maxPolarAngle=Math.PI*.46;controls.minDistance=8;controls.maxDistance=210;controls.target.set(0,2,0);
 const hemi=new THREE.HemisphereLight(0xe8f1ff,0x687d55,1.65);scene.add(hemi);
@@ -94,21 +94,22 @@ function renderCard(h){
 function loadFullModel(h){
  removeFull();const token=loadToken,plot=plots.find(p=>p.house.id===h.id);if(!plot)return;
  status.hidden=false;status.textContent='Загружаем детальную модель «'+h.name+'»…';
- loader.load('models-optimized/'+h.id+'.glb',g=>{
+ const sourceUrl='https://raw.githubusercontent.com/elenski0444/dachadream-3d/main/'+h.file.split('/').map(encodeURIComponent).join('/');
+ loader.load(sourceUrl,g=>{
   if(token!==loadToken){disposeObject(g.scene);return}
   const model=g.scene;normalizeModel(model,h);addPickables(model,h);scene.add(model);if(plot.preview)plot.preview.visible=false;plot.full=model;activeModel=model;status.hidden=true;
  },undefined,err=>{if(token===loadToken){status.textContent='Не удалось загрузить детальную модель';console.error(h.name,err)}});
 }
 function choose(h){
  selected=h;hovered=null;renderCard(h);const [x,z]=h.plot;
- controls.target.set(x,2.2,z);camera.position.set(x+13,9,z+16);
+ controls.target.set(x,2.2,z);camera.position.set(x+8,7.5,z+11);
  const plot=plots.find(p=>p.house.id===h.id);if(plot?.full===activeModel)return;loadFullModel(h);
 }
 function hit(e){const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(mouse,camera);return ray.intersectObjects(pickables,true)[0]}
 renderer.domElement.addEventListener('pointermove',e=>{const h=hit(e)?.object?.userData?.house||null;renderer.domElement.style.cursor=h?'pointer':'grab';if(h!==hovered){hovered=h;renderCard(h||selected)}});
 renderer.domElement.addEventListener('pointerleave',()=>{hovered=null;renderCard(selected)});
 renderer.domElement.addEventListener('click',e=>{const h=hit(e)?.object?.userData?.house;if(h)choose(h)});
-document.querySelector('#reset').onclick=()=>{selected=null;hovered=null;removeFull();renderCard(null);status.hidden=true;controls.target.set(0,2,0);camera.position.set(95,77,115)};
+document.querySelector('#reset').onclick=()=>{selected=null;hovered=null;removeFull();renderCard(null);status.hidden=true;controls.target.set(0,2,0);camera.position.set(0,24,58)};
 document.querySelector('#toggle').onclick=()=>{list.hidden=!list.hidden;document.querySelector('#toggle').textContent=list.hidden?'Все дома':'Скрыть список'};
 function showList(){const q=document.querySelector('#search').value.toLowerCase(),root=document.querySelector('#list');root.replaceChildren();houses.filter(h=>(h.name+' '+(h.size||'')+' '+(h.thickness||'')).toLowerCase().includes(q)).forEach(h=>{const b=document.createElement('button');b.innerHTML='<span><b></b><small></small></span>↗';b.querySelector('b').textContent=h.name;b.querySelector('small').textContent=h.size||'Размер не указан';b.onclick=()=>choose(h);root.append(b)})}
 document.querySelector('#search').addEventListener('input',showList);
