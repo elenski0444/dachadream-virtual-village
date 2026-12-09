@@ -117,7 +117,7 @@ document.querySelector('#season').onchange=e=>{season=e.target.value;setAtmosphe
 const resize=()=>{const w=world.clientWidth,h=world.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};new ResizeObserver(resize).observe(world);resize();
 let lastFrame=0;const animate=t=>{requestAnimationFrame(animate);if(mobile&&t-lastFrame<33)return;lastFrame=t;controls.update();renderer.render(scene,camera)};requestAnimationFrame(animate);
 try{
- const response=await fetch('src/houses.json');if(!response.ok)throw new Error('Не удалось загрузить список домов');
+ const response=await fetch('houses.json');if(!response.ok)throw new Error('Не удалось загрузить список домов');
  const all=await response.json();houses=all.filter(h=>h.category==='Дома'&&!h.hidden);document.querySelector('#count').textContent=houses.length;
  houses.forEach(buildPlot);showList();
  let done=0;const total=houses.length;
