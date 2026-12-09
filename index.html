@@ -27,12 +27,12 @@ function slab(w,d,x,z,h,m){return addMesh(scene,new THREE.BoxGeometry(w,h,d),m,x
 const ground=addMesh(scene,new THREE.PlaneGeometry(260,300),mat('#8eae78'),0,-.08,0,-Math.PI/2);const asphalt=mat('#555b59'),walk=mat('#c9c4b7');slab(6,210,0,0,.12,asphalt);slab(92,3.5,0,0,.12,asphalt);
 const loader=new GLTFLoader(),pickables=[],ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),plots=[];
 function buildPlot(h){
- const [x,z]=h.plot,group=new THREE.Group();scene.add(group);
+ const [x,z]=h.plot,group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
  addMesh(group,new THREE.BoxGeometry(13,.12,15),mat('#7fa66f'),0,.06,0);
  const fence=mat('#eee7d8');for(const side of [-1,1]){addMesh(group,new THREE.BoxGeometry(.14,1.05,15),fence,side*6.5,.53,0);addMesh(group,new THREE.BoxGeometry(13,1.05,.14),fence,0,.53,side*7.5)}
  addMesh(group,new THREE.BoxGeometry(1.7,.08,4),walk,0,.08,5);
  for(const [dx,dz] of [[-5,-5],[5,-5],[-5,5],[5,5]]){addMesh(group,new THREE.CylinderGeometry(.13,.19,1.4,6),mat('#75543b'),dx,.7,dz);addMesh(group,new THREE.SphereGeometry(1.05,7,6),mat('#47794b'),dx,1.9,dz)}
- const proxy=new THREE.Group();proxy.position.set(x,0,z);group.add(proxy);
+ const proxy=new THREE.Group();group.add(proxy);
  const wood=mat('#c69c6d'),roof=mat('#62665c'),glass=mat('#a8c7c6',.35),door=mat('#73533a');
  addMesh(proxy,new THREE.BoxGeometry(6,3.1,5.2),wood,0,1.65,0);
  addMesh(proxy,new THREE.BoxGeometry(3.65,.25,6.2),roof,-1.7,3.55,0,0,0,-.55);
@@ -69,7 +69,7 @@ function loadSelectedModel(h){
   scene.add(model);plot.group.remove(plot.proxy);plot.model=model;activeModel=model;status.hidden=true;
  },undefined,err=>{if(token===loadToken){status.textContent='Не удалось загрузить модель. Попробуйте ещё раз.';console.error(h.name,err)}});
 }
-function choose(h){selected=h;hovered=null;renderCard(h);const [x,z]=h.plot;controls.target.set(x,1,z);camera.position.set(x+15,13,z+18);loadSelectedModel(h)}
+function choose(h){const alreadyLoaded=selected?.id===h.id&&activeModel;selected=h;hovered=null;renderCard(h);const [x,z]=h.plot;controls.target.set(x,1,z);camera.position.set(x+15,13,z+18);if(!alreadyLoaded)loadSelectedModel(h)}
 function hit(e){const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(mouse,camera);return ray.intersectObjects(pickables,true)[0]}
 renderer.domElement.addEventListener('pointermove',e=>{const h=hit(e)?.object?.userData?.house||null;renderer.domElement.style.cursor=h?'pointer':'grab';if(h!==hovered){hovered=h;renderCard(h||selected)}});
 renderer.domElement.addEventListener('pointerleave',()=>{hovered=null;renderCard(selected)});
