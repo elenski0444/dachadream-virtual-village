@@ -112,7 +112,7 @@ function buildPlot(h,index){
  const placeholder=new THREE.Group();placeholder.position.set(x,0,z); // only visible while real LOD is fetched
  const plot={house:h,group,preview:null,placeholder,full:null,loading:false};plots.push(plot);
 }
-function disposeObject(root){root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m){for(const v of Object.values(m)){if(v?.isTexture)v.dispose()}m.dispose()}})}})}
+function disposeObject(root){root.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m){for(const v of Object.values(m)){if(v?.isTexture&&v!==woodTexture)v.dispose()}m.dispose()}})}})}
 function removeFull(){if(insideMode)leaveInterior();layoutMode=false;document.querySelector('#layoutBtn').classList.remove('active');document.querySelector('#layoutBtn').textContent='Смотреть планировку';roofMeshes=[];loadToken++;if(activeModel){removePickables(activeModel);scene.remove(activeModel);disposeObject(activeModel);activeModel=null}plots.forEach(p=>{if(p.full){p.full=null;if(p.preview)p.preview.visible=true}})}
 function renderCard(h){
  if(!h){card.hidden=true;return}
@@ -142,7 +142,7 @@ renderer.domElement.addEventListener('pointermove',e=>{const h=hit(e)?.object?.u
 renderer.domElement.addEventListener('pointerleave',()=>{hovered=null;renderCard(selected)});
 renderer.domElement.addEventListener('click',e=>{const h=hit(e)?.object?.userData?.house;if(h)choose(h)});
 document.querySelector('#reset').onclick=()=>{selected=null;hovered=null;removeFull();renderCard(null);document.querySelector('#viewControls').hidden=true;status.hidden=true;controls.target.set(0,2,0);camera.position.set(0,24,58)};
-document.querySelector('#layoutBtn').onclick=()=>{if(insideMode)leaveInterior();setRoofVisibility(!layoutMode)};
+document.querySelector('#layoutBtn').onclick=()=>{if(insideMode)leaveInterior();setRoofVisibility(layoutMode)};
 document.querySelector('#insideBtn').onclick=()=>{if(insideMode)leaveInterior();else enterInterior()};
 document.querySelector('#toggle').onclick=()=>{list.hidden=!list.hidden;document.querySelector('#toggle').textContent=list.hidden?'Все дома':'Скрыть список'};
 function showList(){const q=document.querySelector('#search').value.toLowerCase(),root=document.querySelector('#list');root.replaceChildren();houses.filter(h=>(h.name+' '+(h.size||'')+' '+(h.thickness||'')).toLowerCase().includes(q)).forEach(h=>{const b=document.createElement('button');b.innerHTML='<span><b></b><small></small></span>↗';b.querySelector('b').textContent=h.name;b.querySelector('small').textContent=h.size||'Размер не указан';b.onclick=()=>choose(h);root.append(b)})}
