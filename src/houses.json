@@ -710,7 +710,8 @@
     "plot": [
       11,
       19
-    ]
+    ],
+    "hidden": true
   },
   {
     "id": "model-25",
@@ -741,7 +742,8 @@
     "plot": [
       33,
       19
-    ]
+    ],
+    "hidden": true
   },
   {
     "id": "model-26",
