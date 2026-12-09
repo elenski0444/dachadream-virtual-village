@@ -50,6 +50,13 @@ function makeTree(parent,x,z,variant=0){
  addMesh(g,new THREE.IcosahedronGeometry(.72,1),leafMats[(variant+1)%3],-.52,2.12,.08);
  addMesh(g,new THREE.IcosahedronGeometry(.68,1),leafMats[(variant+2)%3],.48,2.25,-.12);
 }
+function makeWoodTexture(){
+ const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#c89a61';x.fillRect(0,0,512,512);
+ for(let row=0;row<16;row++){const y=row*32;x.fillStyle=row%2?'#bd8c55':'#d1a36c';x.fillRect(0,y,512,31);x.fillStyle='rgba(76,48,24,.18)';x.fillRect(0,y+30,512,2);for(let k=0;k<90;k++){const xx=Math.random()*512,yy=y+Math.random()*28;x.strokeStyle='rgba(88,55,27,'+(Math.random()*.16)+')';x.lineWidth=.4+Math.random()*1.2;x.beginPath();x.moveTo(xx,yy);x.bezierCurveTo(xx+15,yy-2,xx+35,yy+2,xx+65,yy);x.stroke()}}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const woodTexture=makeWoodTexture();
+function addWoodGrain(root){root.traverse(o=>{if(!o.isMesh)return;const list=Array.isArray(o.material)?o.material:[o.material];const mapped=list.map(m=>{if(!m||m.transparent||m.opacity<.98||!m.color||m.color.r<.22||m.color.g<.12||m.color.b>.62)return m;const n=m.clone();n.map=woodTexture;n.color.set('#ffffff');n.needsUpdate=true;return n});o.material=Array.isArray(o.material)?mapped:mapped[0]})}
 function normalizeModel(root,h){
  const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
  const scale=Math.min(1,11.4/Math.max(size.x,.01),11.8/Math.max(size.z,.01));
@@ -114,17 +121,18 @@ function hit(e){const r=renderer.domElement.getBoundingClientRect();mouse.set((e
 renderer.domElement.addEventListener('pointermove',e=>{const h=hit(e)?.object?.userData?.house||null;renderer.domElement.style.cursor=h?'pointer':'grab';if(h!==hovered){hovered=h;renderCard(h||selected)}});
 renderer.domElement.addEventListener('pointerleave',()=>{hovered=null;renderCard(selected)});
 renderer.domElement.addEventListener('click',e=>{const h=hit(e)?.object?.userData?.house;if(h)choose(h)});
-document.querySelector('#reset').onclick=()=>{selected=null;hovered=null;removeFull();renderCard(null);status.hidden=true;controls.target.set(0,2,0);camera.position.set(0,24,58)};
+document.querySelector('#reset').onclick=()=>{selected=null;hovered=null;removeFull();renderCard(null);document.querySelector('#viewControls').hidden=true;status.hidden=true;controls.target.set(0,2,0);camera.position.set(0,24,58)};
+document.querySelector('#layoutBtn').onclick=()=>{if(insideMode)leaveInterior();setRoofVisibility(!layoutMode)};
+document.querySelector('#insideBtn').onclick=()=>{if(insideMode)leaveInterior();else enterInterior()};
 document.querySelector('#toggle').onclick=()=>{list.hidden=!list.hidden;document.querySelector('#toggle').textContent=list.hidden?'Все дома':'Скрыть список'};
 function showList(){const q=document.querySelector('#search').value.toLowerCase(),root=document.querySelector('#list');root.replaceChildren();houses.filter(h=>(h.name+' '+(h.size||'')+' '+(h.thickness||'')).toLowerCase().includes(q)).forEach(h=>{const b=document.createElement('button');b.innerHTML='<span><b></b><small></small></span>↗';b.querySelector('b').textContent=h.name;b.querySelector('small').textContent=h.size||'Размер не указан';b.onclick=()=>choose(h);root.append(b)})}
 document.querySelector('#search').addEventListener('input',showList);
-function setAtmosphere(){const bg=light==='night'?'#18262d':light==='evening'?'#e7b995':'#cbd9d0';scene.background=new THREE.Color(bg);scene.fog.color.set(bg);sun.intensity=light==='night'?.45:light==='evening'?1.15:2.2;ground.material.color.set(season==='winter'?'#e4e8e3':season==='autumn'?'#9e9b72':'#ffffff')}
-document.querySelector('#season').onchange=e=>{season=e.target.value;setAtmosphere()};document.querySelector('#light').onchange=e=>{light=e.target.value;setAtmosphere()};
+// Exhibition is intentionally fixed to summer daylight.
 const resize=()=>{const w=world.clientWidth,h=world.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)};new ResizeObserver(resize).observe(world);resize();
 let lastFrame=0;const animate=t=>{requestAnimationFrame(animate);if(mobile&&t-lastFrame<33)return;lastFrame=t;controls.update();renderer.render(scene,camera)};requestAnimationFrame(animate);
 try{
  const response=await fetch('houses.json');if(!response.ok)throw new Error('Не удалось загрузить список домов');
- const all=await response.json();houses=all.filter(h=>h.category==='Дома'&&!h.hidden);document.querySelector('#count').textContent=houses.length;
+ const all=await response.json();houses=all.filter(h=>h.category==='Дома'&&!h.hidden&&!['Септима','Септима +'].includes(h.name));document.querySelector('#count').textContent=houses.length;
  houses.forEach(buildPlot);showList();
  let done=0;const total=houses.length;
  status.hidden=false;status.textContent='Подготавливаем настоящие 3D-модели домов…';
