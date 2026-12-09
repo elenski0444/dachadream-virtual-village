@@ -15,7 +15,7 @@ import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js
 import {MeshoptDecoder} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
 const world=document.querySelector('#world'),status=document.querySelector('#status'),card=document.querySelector('#house'),list=document.querySelector('#listing');
 const mobile=matchMedia('(max-width: 760px)').matches||('deviceMemory'in navigator&&navigator.deviceMemory<=4);
-let houses=[],selected=null,hovered=null,activeModel=null,loadToken=0,layoutMode=false,insideMode=false,insideSaved=null,roofMeshes=[];
+let houses=[],selected=null,hovered=null,activeModel=null,loadToken=0,layoutMode=false,insideMode=false,insideSaved=null,roofMeshes=[],viewSaved=null;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#cbd9d0');scene.fog=new THREE.Fog('#cbd9d0',115,260);
 const camera=new THREE.PerspectiveCamera(42,1,.1,500);camera.position.set(0,24,58);
 const renderer=new THREE.WebGLRenderer({antialias:!mobile,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.1:1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;world.prepend(renderer.domElement);
