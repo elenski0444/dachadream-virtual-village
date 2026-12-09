@@ -64,7 +64,7 @@ function setRoofVisibility(on){
 function enterInterior(){
  if(!activeModel||insideMode)return;
  const bounds=new THREE.Box3().setFromObject(activeModel),center=bounds.getCenter(new THREE.Vector3()),eye=Math.min(1.55,Math.max(1.15,bounds.max.y*.48));
- insideSaved={position:camera.position.clone(),target:controls.target.clone(),min:controls.minDistance,max:controls.maxDistance,minPolar:controls.minPolarAngle,maxPolar:controls.maxPolarAngle,rotate:controls.rotateSpeed,pan:controls.panSpeed,fov:camera.fov,roof:roofMeshes.map(m=>m.visible),sides:[]};
+ insideSaved={position:camera.position.clone(),target:controls.target.clone(),min:controls.minDistance,max:controls.maxDistance,minPolar:controls.minPolarAngle,maxPolar:controls.maxPolarAngle,rotate:controls.rotateSpeed,pan:controls.panSpeed,fov:camera.fov,near:camera.near,roof:roofMeshes.map(m=>m.visible),sides:[]};
  activeModel.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m){insideSaved.sides.push([m,m.side]);m.side=THREE.DoubleSide;m.needsUpdate=true}})}});
  roofMeshes.forEach(m=>m.visible=false);
  camera.position.set(center.x,eye,center.z+.08);controls.target.set(center.x,eye,center.z+1);
@@ -136,8 +136,9 @@ function renderCard(h){
  const entries=[['ГАБАРИТЫ',h.size],['ТОЛЩИНА СТЕН',h.thickness],...(h.specs||[]).map(([v,k])=>[k.toUpperCase(),v])].filter(x=>x[1]);
  for(const [k,v] of entries){const d=document.createElement('div');d.innerHTML='<small></small><b></b>';d.querySelector('small').textContent=k;d.querySelector('b').textContent=v;specs.append(d)}
  card.querySelector('.cta').href=h.url||'https://dachadream.by/sadoviydom';
- card.querySelector('.model-layout').onclick=()=>openModelViewer(h,'layout');
- card.querySelector('.model-inside').onclick=()=>openModelViewer(h,'inside');
+ card.querySelector('.model-layout').onclick=()=>{if(!activeModel){status.hidden=false;status.textContent='Сначала загружаем модель дома…';return}showLayoutInExhibition()};
+ card.querySelector('.model-inside').onclick=()=>{if(!activeModel){status.hidden=false;status.textContent='Сначала загружаем модель дома…';return}if(insideMode)leaveInterior();else enterInterior()};
+ syncCardViewButtons();
  card.querySelector('.close').onclick=()=>{selected=null;hovered=null;removeFull();renderCard(null);status.hidden=true};
 }
 function loadFullModel(h){
