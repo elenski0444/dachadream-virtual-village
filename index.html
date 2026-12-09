@@ -12,6 +12,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
 const SOURCE='https://raw.githubusercontent.com/elenski0444/dachadream-3d/main/';
 const world=document.querySelector('#world'),status=document.querySelector('#status'),card=document.querySelector('#house'),list=document.querySelector('#listing');
 const mobile=matchMedia('(max-width: 760px)').matches||('deviceMemory'in navigator&&navigator.deviceMemory<=4);
@@ -25,7 +26,7 @@ const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 function addMesh(parent,geometry,material,x,y,z,rx=0,ry=0,rz=0){const o=new THREE.Mesh(geometry,material);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);parent.add(o);return o}
 function slab(w,d,x,z,h,m){return addMesh(scene,new THREE.BoxGeometry(w,h,d),m,x,h/2,z)}
 const ground=addMesh(scene,new THREE.PlaneGeometry(260,300),mat('#8eae78'),0,-.08,0,-Math.PI/2);const asphalt=mat('#555b59'),walk=mat('#c9c4b7');slab(6,210,0,0,.12,asphalt);slab(92,3.5,0,0,.12,asphalt);
-const loader=new GLTFLoader(),pickables=[],ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),plots=[];
+const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);const pickables=[],ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),plots=[];
 function buildPlot(h){
  const [x,z]=h.plot,group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
  addMesh(group,new THREE.BoxGeometry(13,.12,15),mat('#7fa66f'),0,.06,0);
@@ -61,13 +62,22 @@ function loadSelectedModel(h){
  clearActive();const token=loadToken,plot=plots.find(p=>p.house.id===h.id);if(!plot)return;
  status.hidden=false;status.textContent='Загружаем 3D-модель «'+h.name+'»…';
  const url=SOURCE+h.file.split('/').map(encodeURIComponent).join('/');
- loader.load(url,g=>{
+ const onLoaded=g=>{
   if(token!==loadToken){disposeObject(g.scene);return}
   const model=g.scene,b=new THREE.Box3().setFromObject(g.scene),center=b.getCenter(new THREE.Vector3());
   model.position.set(-center.x,-b.min.y,-center.z);model.position.x+=h.plot[0];model.position.z+=h.plot[1];
   model.traverse(o=>{if(o.isMesh){o.userData.house=h;o.castShadow=false;o.receiveShadow=false;pickables.push(o)}});
   scene.add(model);plot.group.remove(plot.proxy);plot.model=model;activeModel=model;status.hidden=true;
- },undefined,err=>{if(token===loadToken){status.textContent='Не удалось загрузить модель. Попробуйте ещё раз.';console.error(h.name,err)}});
+ };
+ const onOptimizedError=err=>{
+  if(token!==loadToken)return;
+  console.warn('Optimized model unavailable, loading original:',h.name,err);
+  loader.load(url,onLoaded,undefined,originalErr=>{
+   if(token===loadToken){status.textContent='Не удалось загрузить модель. Попробуйте ещё раз.';console.error(h.name,originalErr)}
+  });
+ };
+ const optimizedUrl='models-optimized/'+h.id+'.glb';
+ loader.load(optimizedUrl,onLoaded,undefined,onOptimizedError);
 }
 function choose(h){const alreadyLoaded=selected?.id===h.id&&activeModel;selected=h;hovered=null;renderCard(h);const [x,z]=h.plot;controls.target.set(x,1,z);camera.position.set(x+15,13,z+18);if(!alreadyLoaded)loadSelectedModel(h)}
 function hit(e){const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(mouse,camera);return ray.intersectObjects(pickables,true)[0]}
