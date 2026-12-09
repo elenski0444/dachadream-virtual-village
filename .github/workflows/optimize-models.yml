@@ -2,6 +2,9 @@ name: Optimize 3D house models
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/optimize-models.yml
 
 permissions:
   contents: write
