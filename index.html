@@ -57,6 +57,26 @@ function makeWoodTexture(){
 }
 const woodTexture=makeWoodTexture();
 function addWoodGrain(root){root.traverse(o=>{if(!o.isMesh)return;const list=Array.isArray(o.material)?o.material:[o.material];const mapped=list.map(m=>{if(!m||m.transparent||m.opacity<.98||!m.color||m.color.r<.22||m.color.g<.12||m.color.b>.62)return m;const n=m.clone();n.map=woodTexture;n.color.set('#ffffff');n.needsUpdate=true;return n});o.material=Array.isArray(o.material)?mapped:mapped[0]})}
+function setRoofVisibility(on){
+ layoutMode=!on;roofMeshes.forEach(m=>m.visible=on);
+ const b=document.querySelector('#layoutBtn');b.classList.toggle('active',layoutMode);b.textContent=layoutMode?'Показать крышу':'Смотреть планировку';
+}
+function enterInterior(){
+ if(!activeModel||insideMode)return;
+ const bounds=new THREE.Box3().setFromObject(activeModel),center=bounds.getCenter(new THREE.Vector3()),eye=Math.min(1.55,Math.max(1.15,bounds.max.y*.48));
+ insideSaved={position:camera.position.clone(),target:controls.target.clone(),min:controls.minDistance,max:controls.maxDistance,minPolar:controls.minPolarAngle,maxPolar:controls.maxPolarAngle,rotate:controls.rotateSpeed,pan:controls.panSpeed,fov:camera.fov,roof:roofMeshes.map(m=>m.visible),sides:[]};
+ activeModel.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m){insideSaved.sides.push([m,m.side]);m.side=THREE.DoubleSide;m.needsUpdate=true}})}});
+ roofMeshes.forEach(m=>m.visible=false);
+ camera.position.set(center.x,eye,center.z+.08);controls.target.set(center.x,eye,center.z+1);
+ controls.minDistance=.035;controls.maxDistance=.035;controls.minPolarAngle=.25;controls.maxPolarAngle=Math.PI-.25;controls.rotateSpeed=-.55;controls.panSpeed=0;camera.fov=78;camera.updateProjectionMatrix();controls.update();
+ insideMode=true;const b=document.querySelector('#insideBtn');b.classList.add('active');b.textContent='Выйти наружу';
+}
+function leaveInterior(){
+ if(!insideMode||!insideSaved)return;
+ const v=insideSaved;camera.position.copy(v.position);controls.target.copy(v.target);controls.minDistance=v.min;controls.maxDistance=v.max;controls.minPolarAngle=v.minPolar;controls.maxPolarAngle=v.maxPolar;controls.rotateSpeed=v.rotate;controls.panSpeed=v.pan;camera.fov=v.fov;camera.updateProjectionMatrix();
+ v.sides.forEach(([m,side])=>{m.side=side;m.needsUpdate=true});roofMeshes.forEach((m,i)=>m.visible=v.roof[i]!==false);
+ insideMode=false;insideSaved=null;controls.update();const b=document.querySelector('#insideBtn');b.classList.remove('active');b.textContent='Зайти внутрь';
+}
 function normalizeModel(root,h){
  const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
  const scale=Math.min(1,11.4/Math.max(size.x,.01),11.8/Math.max(size.z,.01));
@@ -109,7 +129,7 @@ function loadFullModel(h){
  const sourceUrl='https://raw.githubusercontent.com/elenski0444/dachadream-3d/main/'+h.file.split('/').map(encodeURIComponent).join('/');
  loader.load(sourceUrl,g=>{
   if(token!==loadToken){disposeObject(g.scene);return}
-  const model=g.scene;normalizeModel(model,h);addWoodGrain(model);roofMeshes=[];model.traverse(o=>{if(!o.isMesh)return;for(let p=o.parent;p;p=p.parent){if(String(p.name||'').toLowerCase()==='roof'){roofMeshes.push(o);break}}});addPickables(model,h);scene.add(model);if(plot.preview)plot.preview.visible=false;plot.full=model;activeModel=model;status.hidden=true;
+  const model=g.scene;normalizeModel(model,h);addWoodGrain(model);roofMeshes=[];model.traverse(o=>{if(!o.isMesh)return;for(let p=o.parent;p;p=p.parent){if(String(p.name||'').toLowerCase()==='roof'){roofMeshes.push(o);break}}});addPickables(model,h);scene.add(model);if(layoutMode)roofMeshes.forEach(m=>m.visible=false);if(plot.preview)plot.preview.visible=false;plot.full=model;activeModel=model;status.hidden=true;
  },undefined,err=>{if(token===loadToken){status.textContent='Не удалось загрузить детальную модель';console.error(h.name,err)}});
 }
 function choose(h){
