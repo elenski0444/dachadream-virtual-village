@@ -59,7 +59,7 @@ const woodTexture=makeWoodTexture();
 function addWoodGrain(root){root.traverse(o=>{if(!o.isMesh)return;const list=Array.isArray(o.material)?o.material:[o.material];const mapped=list.map(m=>{if(!m||m.transparent||m.opacity<.98||!m.color||m.color.r<.22||m.color.g<.12||m.color.b>.62)return m;const n=m.clone();n.map=woodTexture;n.color.set('#ffffff');n.needsUpdate=true;return n});o.material=Array.isArray(o.material)?mapped:mapped[0]})}
 function saveViewState(){
  if(viewSaved)return;
- viewSaved={position:camera.position.clone(),target:controls.target.clone(),min:controls.minDistance,max:controls.maxDistance,minPolar:controls.minPolarAngle,maxPolar:controls.maxPolarAngle,rotate:controls.rotateSpeed,pan:controls.panSpeed,fov:camera.fov,near:camera.near,roof:roofMeshes.map(m=>m.visible)};
+ viewSaved={position:camera.position.clone(),target:controls.target.clone(),min:controls.minDistance,max:controls.maxDistance,minPolar:controls.minPolarAngle,maxPolar:controls.maxPolarAngle,rotate:controls.rotateSpeed,pan:controls.panSpeed,fov:camera.fov,near:camera.near,roof:roofMeshes.map(m=>m.visible),sides:[]};
 }
 function restoreViewState(){
  if(!viewSaved)return;
@@ -84,7 +84,7 @@ function enterInterior(){
  saveViewState();
  const bounds=new THREE.Box3().setFromObject(activeModel),center=bounds.getCenter(new THREE.Vector3()),eye=Math.min(1.6,Math.max(1.25,bounds.max.y*.45));
  roofMeshes.forEach(m=>m.visible=false);
- activeModel.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m){m.side=THREE.DoubleSide;m.needsUpdate=true}})}});
+ activeModel.traverse(o=>{if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m){viewSaved.sides.push([m,m.side]);m.side=THREE.DoubleSide;m.needsUpdate=true}})}});
  controls.target.set(center.x,eye,center.z);camera.position.set(center.x,eye+.002,center.z+.03);
  controls.minDistance=.03;controls.maxDistance=.03;controls.minPolarAngle=.55;controls.maxPolarAngle=2.55;controls.rotateSpeed=-.7;controls.panSpeed=0;camera.near=.02;camera.fov=75;camera.updateProjectionMatrix();controls.update();
  insideMode=true;syncCardViewButtons();
@@ -169,7 +169,7 @@ function choose(h){
  const plot=plots.find(p=>p.house.id===h.id);if(plot?.full===activeModel)return;loadFullModel(h);
 }
 function hit(e){const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));ray.setFromCamera(mouse,camera);return ray.intersectObjects(pickables,true)[0]}
-renderer.domElement.addEventListener('pointermove',e=>{const h=hit(e)?.object?.userData?.house||null;renderer.domElement.style.cursor=h?'pointer':'grab';if(h!==hovered){hovered=h;renderCard(h||selected)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(viewSaved)return;const h=hit(e)?.object?.userData?.house||null;renderer.domElement.style.cursor=h?'pointer':'grab';if(h!==hovered){hovered=h;renderCard(h||selected)}});
 renderer.domElement.addEventListener('pointerleave',()=>{hovered=null;renderCard(selected)});
 renderer.domElement.addEventListener('click',e=>{const h=hit(e)?.object?.userData?.house;if(h)choose(h)});
 document.querySelector('#reset').onclick=()=>{selected=null;hovered=null;removeFull();renderCard(null);document.querySelector('#viewControls').hidden=true;status.hidden=true;controls.target.set(0,2,0);camera.position.set(0,24,58)};
