@@ -1,0 +1,74 @@
+name: Optimize 3D house models
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  optimize-houses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout exhibition
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install glTF Transform
+        run: npm install --global @gltf-transform/cli@4.5.1
+
+      - name: Download and optimize house models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/dachadream-originals public/models-optimized
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const all = JSON.parse(fs.readFileSync('src/houses.json', 'utf8'));
+          const houses = all.filter(h => h.category === 'Дома' && !h.hidden);
+          fs.writeFileSync('/tmp/dachadream-houses.json', JSON.stringify(houses, null, 2));
+          console.log('House models to optimize:', houses.length);
+          NODE
+
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          const houses = JSON.parse(fs.readFileSync('/tmp/dachadream-houses.json', 'utf8'));
+          const encodePath = p => p.split('/').map(encodeURIComponent).join('/');
+          const base = 'https://raw.githubusercontent.com/elenski0444/dachadream-3d/main/';
+          for (let i = 0; i < houses.length; i++) {
+            const h = houses[i];
+            const input = '/tmp/dachadream-originals/' + h.id + '.glb';
+            const output = 'public/models-optimized/' + h.id + '.glb';
+            const url = base + encodePath(h.file);
+            console.log(`[${i + 1}/${houses.length}] ${h.name}`);
+            execFileSync('curl', ['-L', '--fail', '--retry', '3', '-o', input, url], { stdio: 'inherit' });
+            execFileSync('gltf-transform', [
+              'optimize', input, output,
+              '--compress', 'meshopt',
+              '--texture-compress', 'webp',
+              '--texture-size', '1024',
+              '--simplify', 'false'
+            ], { stdio: 'inherit' });
+            const before = fs.statSync(input).size;
+            const after = fs.statSync(output).size;
+            console.log(`  ${(before / 1048576).toFixed(2)} MB -> ${(after / 1048576).toFixed(2)} MB (${(100 * (1 - after / before)).toFixed(1)}% smaller)`);
+          }
+          NODE
+
+      - name: Commit optimized models
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/models-optimized
+          if git diff --cached --quiet; then
+            echo "No optimized model changes."
+          else
+            git commit -m "Add optimized GLB house models"
+            git push
+          fi
